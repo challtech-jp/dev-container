@@ -93,24 +93,18 @@ services:
       - "traefik.http.routers.mail.tls.certresolver=zerossl"
       - "traefik.http.services.mail.loadbalancer.server.port=8025"
 
-  minio:
-    image: minio/minio:latest
+  rustfs:
+    image: rustfs/rustfs:latest
     environment:
-      MINIO_ROOT_USER: admin
-      MINIO_ROOT_PASSWORD: password
-    entrypoint: bash
-    command: >
-      -c "
-      mkdir -p /data/.minio.sys/buckets;
-      cp -r /policies/* /data/.minio.sys/;
-      cp -r /export/* /data/;
-      /usr/bin/docker-entrypoint.sh minio server /data --console-address :9001;
-      "
+      RUSTFS_ACCESS_KEY: admin
+      RUSTFS_SECRET_KEY: password
+      RUSTFS_VOLUMES: /data
+      RUSTFS_ADDRESS: 0.0.0.0:9000
+      RUSTFS_CONSOLE_ADDRESS: 0.0.0.0:9001
+      RUSTFS_CONSOLE_ENABLE: "true"
     volumes:
-      - ./docker/minio/data:/data
-      - ./docker/minio/export:/export
-      - ./docker/minio/config:/root/.minio
-      - ./docker/minio/policies:/policies
+      - ./docker/rustfs/data:/data
+      - ./docker/rustfs/logs:/logs
     ports:
       - "9000:9000"
     expose:
@@ -122,10 +116,14 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=dev-container_default"
-      - "traefik.http.routers.minio.rule=Host(`minio.local.challtech.dev`)"
-      - "traefik.http.routers.minio.tls=true"
-      - "traefik.http.routers.minio.tls.certresolver=zerossl"
-      - "traefik.http.services.minio.loadbalancer.server.port=9001"
+      - "traefik.http.routers.rustfs.rule=Host(`rustfs.local.challtech.dev`)"
+      - "traefik.http.routers.rustfs.tls=true"
+      - "traefik.http.routers.rustfs.tls.certresolver=zerossl"
+      - "traefik.http.services.rustfs.loadbalancer.server.port=9001"
+      - "traefik.http.routers.rustfs.middlewares=rustfs-console"
+      - "traefik.http.middlewares.rustfs-console.redirectregex.regex=^(https?://[^/]+)/?$$"
+      - "traefik.http.middlewares.rustfs-console.redirectregex.replacement=$${1}/rustfs/console/"
+
   dns:
     image: coredns/coredns:1.11.1
     volumes:
