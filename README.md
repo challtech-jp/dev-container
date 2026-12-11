@@ -54,6 +54,9 @@ https://proxy.local.challtech.dev
 
 https://mail.local.challtech.dev
 
-#### minio
+#### rustfs
 
-https://minio.local.challtech.dev
+https://rustfs.local.challtech.dev
+
+- S3 API: `http://localhost:9000`(コンテナ間は `http://rustfs:9000`)
+- アクセスキー / シークレットキー: `admin` / `password`
