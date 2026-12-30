@@ -60,16 +60,22 @@ services:
       - '${MYSQL8_PORT:-3306}:3306'
     volumes:
       - ./docker/mysql/data:/var/lib/mysql
+    # ソケットとロックはデータ用のバインドマウントの外に置き、tmpfs で起動のたびに空にする。
+    # データフォルダに置くと、PC の再起動などで残った mysql.sock をエントリポイントの chown -R が扱えず、起動に失敗し続けるため。
+    tmpfs:
+      - /var/run/mysqld:mode=1777
     environment:
       MYSQL_ROOT_PASSWORD: '${DB_PASSWORD:-password}'
       MYSQL_ROOT_HOST: "%"
       MYSQL_USER: '${DB_USERNAME:-super}'
       MYSQL_PASSWORD: '${DB_PASSWORD:-password}'
       MYSQL_ALLOW_EMPTY_PASSWORD: 1
+      # コンテナ内の mysql コマンドが --socket なしで上のソケットにつなげるようにする
+      MYSQL_UNIX_PORT: /var/run/mysqld/mysqld.sock
     networks:
       dev-container:
     restart: always
-    command: mysqld --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --default-authentication-plugin=mysql_native_password --sql_mode="NO_ENGINE_SUBSTITUTION"
+    command: mysqld --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --default-authentication-plugin=mysql_native_password --sql_mode="NO_ENGINE_SUBSTITUTION" --socket=/var/run/mysqld/mysqld.sock
 
   redis6:
     image: redis:6-alpine
